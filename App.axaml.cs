@@ -33,7 +33,10 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow();
+            // The command line rides along: a file named there (a
+            // double-clicked tab, a terminal argument) is what the
+            // window opens, instead of the demo or the last file.
+            desktop.MainWindow = new MainWindow(desktop.Args);
         }
 
         base.OnFrameworkInitializationCompleted();

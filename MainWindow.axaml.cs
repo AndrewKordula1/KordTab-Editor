@@ -46,6 +46,13 @@ public partial class MainWindow : Window
     private string? _currentFilePath;
     private bool _closingConfirmed;
 
+    // The file named on the command line, if any (a double-clicked
+    // tab, a terminal argument). It opens instead of the demo song or
+    // the last file — but a pending autosave recovery is still offered
+    // first, since loading any song clears the recovery copy and
+    // unsaved work must never be lost to a double-click.
+    private readonly CommandLine.FileRequest? _startupFile;
+
     // ---- Live playback (PlaybackService: play from caret, loop,
     //      metronome, tempo override) ----------------------------------------
     private PlaybackService? _playbackService;
@@ -150,8 +157,13 @@ public partial class MainWindow : Window
     // ---- File > Open URL ----------------------------------------------------
     private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(30) };
 
-    public MainWindow()
+    // The parameterless constructor is the XAML loader's and designer's;
+    // the app itself passes the command line.
+    public MainWindow() : this(null) { }
+
+    public MainWindow(string[]? args)
     {
+        _startupFile = CommandLine.Parse(args);
         InitializeComponent();
         // Persisted preferences (settings.json) are the starting state:
         // the Player toggles, the staff zoom (validated against the
@@ -3307,8 +3319,12 @@ public partial class MainWindow : Window
     /// dirty; the autosave timer then refreshes the copy as usual.
     /// Dismissing the prompt (window close) keeps the copy, asks again
     /// next launch, and leaves the demo song alone. Only with no
-    /// recovery — or after the user discards it — does "Reopen the
-    /// last file on startup" apply.</summary>
+    /// recovery — or after the user discards it — does the rest of
+    /// startup apply: a file named on the command line first, then
+    /// "Reopen the last file on startup". A recovery copy that is
+    /// recovered or kept therefore also holds off a double-clicked
+    /// file, because loading that file would clear the copy; the
+    /// status bar says the file was not opened.</summary>
     private async Task CheckRecoveryAsync()
     {
         var info = _autosave.ReadInfo();
@@ -3328,10 +3344,11 @@ public partial class MainWindow : Window
                 var unreadable = await ShowUnreadableRecoveryPromptAsync();
                 if (unreadable == RecoveryPromptResult.Discard)
                 {
-                    _autosave.Clear(); // fall through to reopen-last
+                    _autosave.Clear(); // fall through to the rest of startup
                 }
                 else
                 {
+                    NoteStartupFileHeldOff();
                     return; // kept for next launch; startup ends here
                 }
             }
@@ -3345,15 +3362,67 @@ public partial class MainWindow : Window
                     _editVersion++; // make the next autosave tick refresh the copy for this session
                     UpdateTitle();
                     UpdateMenuState();
-                    StatusSelection.Text = "Recovered the autosaved song — it has unsaved changes.";
+                    StatusSelection.Text = "Recovered the autosaved song — it has unsaved changes."
+                        + StartupFileHeldOffSuffix();
                     return;
                 }
                 if (result == RecoveryPromptResult.Dismissed)
+                {
+                    NoteStartupFileHeldOff();
                     return; // copy kept for next launch; startup ends here
-                _autosave.Clear(); // Discard: fall through to reopen-last
+                }
+                _autosave.Clear(); // Discard: fall through to the rest of startup
             }
         }
-        ReopenLastFile();
+        await OpenStartupFileAsync();
+    }
+
+    /// <summary>What a kept or recovered autosave copy costs a file
+    /// named on the command line, said out loud rather than leaving
+    /// the user wondering where their double-click went.</summary>
+    private string StartupFileHeldOffSuffix()
+        => _startupFile == null ? ""
+            : " " + Path.GetFileName(_startupFile.Path)
+              + " was not opened — open it again once this song is dealt with.";
+
+    private void NoteStartupFileHeldOff()
+    {
+        if (_startupFile != null)
+            StatusSelection.Text = Path.GetFileName(_startupFile.Path)
+                + " was not opened while a recovery copy is pending — open it again once that is dealt with.";
+    }
+
+    /// <summary>The file named on the command line: it opens exactly
+    /// like File > Open — any format KordTab reads, recorded in the
+    /// recent files — and it takes precedence over the demo song and
+    /// "Reopen the last file on startup". A file that is missing,
+    /// unreadable or not a tab format gets a clear error and the demo
+    /// song stays, never a crash and never a silent substitution.
+    /// With no file named, startup is what it always was.</summary>
+    private async Task OpenStartupFileAsync()
+    {
+        if (_startupFile == null)
+        {
+            ReopenLastFile();
+            return;
+        }
+        var path = _startupFile.Path;
+        try
+        {
+            var song = TabFileFormats.Open(path);
+            LoadSong(song, path);
+            RecordOpenedFile(path);
+            StatusSelection.Text = "Opened " + Path.GetFileName(path) + "."
+                + MidiImportNoteSuffix(path)
+                + (_startupFile.IgnoredCount == 0 ? ""
+                    : $" KordTab edits one song at a time, so the other {_startupFile.IgnoredCount} file(s) named were not opened.");
+        }
+        catch (Exception ex)
+        {
+            StatusSelection.Text = "Could not open " + Path.GetFileName(path) + ".";
+            await ShowMessageDialogAsync("Could not open file",
+                "Failed to open " + path + ":\n\n" + ex.Message);
+        }
     }
 
     /// <summary>"Reopen the last file on startup" (Tools > Settings…):

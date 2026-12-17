@@ -35,6 +35,10 @@ The project multi-targets: `net10.0` (portable) and `net10.0-windows10.0.26100.0
 
 Run `./build.sh`. It publishes a self-contained linux-x64 Release build to `bin/linux-x64/`; launch `bin/linux-x64/KordTab`. If `dotnet` is not found, install the .NET 10 SDK first (on Arch: `sudo pacman -S dotnet-sdk`, or see https://dotnet.microsoft.com/download). For the built-in synth, also install your distribution's FluidSynth package (on Arch: `fluidsynth`) and a SoundFont; everything else works without it.
 
+To install it for your user — no sudo — run `./install.sh`. It builds, then puts the app in `~/.local/share/kordtab`, a `kordtab` launcher in `~/.local/bin`, and an icon and menu entry alongside, so KordTab Editor appears in the app grid. `./install.sh --skip-build` installs the existing `bin/linux-x64/` as it stands, and `./uninstall.sh` removes exactly what the installer put there, keeping your settings in `~/.config/KordTab`.
+
+A file named on the command line opens instead of the demo song or the last file — `kordtab song.tg`, and any format KordTab reads works, not just `.tg`. The installer also registers `.tg` files, so double-clicking one opens it in KordTab. `.tg` is TuxGuitar's format, so the shared `audio/x-tuxguitar` type is used rather than a KordTab-only one: if TuxGuitar is installed too, both editors are offered and your existing default is kept — pick KordTab under Open With if you want it to be the default. KordTab edits one song at a time, so naming several files opens the first and says so. A pending autosave recovery copy still comes first, so unsaved work is never lost to a double-click. On Windows the same command-line handling works, but no file association is registered for you.
+
 ### macOS
 
 Windows and Linux are the supported platforms. Avalonia and .NET both run on macOS and a Core MIDI transport is included in the source, but there is no macOS build script and that transport has not been tested on a Mac.

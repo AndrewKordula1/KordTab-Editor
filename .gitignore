@@ -1,0 +1,43 @@
+# Build output
+bin/
+obj/
+publish/
+build.log
+*.log
+
+# Downloaded NuGet packages (see packages/README.txt — the folder and
+# that README stay in the repository; build.bat re-downloads the
+# Windows.Devices.Midi2 package when it is missing)
+packages/*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Test and verification output
+TestResults/
+verification/
+*.trx
+*.coverage
+*.coveragexml
+
+# Icon candidates and previews (the chosen icon lives in Assets/)
+icon-candidate/
+
+# Visual Studio / Rider / editor state
+.vs/
+.idea/
+*.user
+*.suo
+*.rsuser
+*.sln.docstates
+*.DotSettings.user
+_ReSharper*/
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

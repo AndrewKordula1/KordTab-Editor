@@ -1,0 +1,316 @@
+<!--
+    KordTab Editor — a guitar tab editor.
+    Copyright (C) 2026 Andrew Kordula
+
+    This program is free software; you can redistribute it and/or
+    modify it under the terms of the GNU Lesser General Public
+    License as published by the Free Software Foundation; either
+    version 2.1 of the License, or (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+    Lesser General Public License for more details.
+
+    You should have received a copy of the GNU Lesser General Public
+    License along with this program; if not, write to the Free Software
+    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+-->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:views="clr-namespace:KordTab.Views"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+        x:Class="KordTab.MainWindow"
+        Icon="/Assets/AppIcon.png"
+        Title="KordTab Editor"
+        Width="1100" Height="700" MinWidth="760" MinHeight="480">
+ <!-- the reference window layout (menu bar, toolbar, left palettes, bottom
+         track list, status bar) with Avalonia Fluent2 controls throughout —
+         only the music canvas itself is white/black engraving. -->
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem x:Name="NewMenuItem" Header="_New" InputGesture="Ctrl+N" />
+                <MenuItem x:Name="OpenMenuItem" Header="_Open..." InputGesture="Ctrl+O" />
+                <MenuItem x:Name="OpenUrlMenuItem" Header="Open _URL..." />
+                <MenuItem x:Name="OpenRecentMenuItem" Header="Open _Recent" />
+                <Separator />
+                <MenuItem x:Name="SaveMenuItem" Header="_Save" InputGesture="Ctrl+S" />
+                <MenuItem x:Name="SaveAsMenuItem" Header="Save _As..." />
+                <Separator />
+                <MenuItem x:Name="ImportMenuItem" Header="_Import..." />
+                <MenuItem x:Name="ExportMidiMenuItem" Header="_Export MIDI..." />
+                <MenuItem x:Name="ExportPdfMenuItem" Header="Export _PDF..." />
+                <Separator />
+                <MenuItem x:Name="ExitMenuItem" Header="E_xit" />
+            </MenuItem>
+            <MenuItem Header="_Edit">
+                <MenuItem x:Name="UndoMenuItem" Header="_Undo" InputGesture="Ctrl+Z" IsEnabled="False" />
+                <MenuItem x:Name="RedoMenuItem" Header="_Redo" InputGesture="Ctrl+Y" IsEnabled="False" />
+                <Separator />
+                <MenuItem x:Name="CutMenuItem" Header="Cu_t" InputGesture="Ctrl+X" />
+                <MenuItem x:Name="CopyMenuItem" Header="_Copy" InputGesture="Ctrl+C" />
+                <MenuItem x:Name="PasteMenuItem" Header="_Paste" InputGesture="Ctrl+V" />
+                <MenuItem x:Name="RepeatSelectionMenuItem" Header="R_epeat" InputGesture="Ctrl+R" />
+                <MenuItem x:Name="RepeatLastMenuItem" Header="Repeat _Last Edit" IsEnabled="False" />
+                <Separator />
+                <MenuItem x:Name="SelectAllMenuItem" Header="Select _All" InputGesture="Ctrl+A" />
+                <MenuItem x:Name="SelectNoneMenuItem" Header="Select _None" />
+                <MenuItem Header="E_xtend Selection">
+                    <MenuItem x:Name="ExtendLeftMenuItem" Header="Extend _Left" InputGesture="Shift+Left" />
+                    <MenuItem x:Name="ExtendRightMenuItem" Header="Extend _Right" InputGesture="Shift+Right" />
+                    <MenuItem x:Name="ExtendPreviousMenuItem" Header="Extend to _Previous" />
+                    <MenuItem x:Name="ExtendNextMenuItem" Header="Extend to _Next" />
+                    <MenuItem x:Name="ExtendFirstMenuItem" Header="Extend to _First" />
+                    <MenuItem x:Name="ExtendLastMenuItem" Header="Extend to L_ast" />
+                </MenuItem>
+                <Separator />
+                <MenuItem x:Name="Voice1MenuItem" Header="Voice _1" ToggleType="CheckBox" IsChecked="True" />
+                <MenuItem x:Name="Voice2MenuItem" Header="Voice _2" ToggleType="CheckBox" />
+            </MenuItem>
+            <MenuItem Header="_View">
+                <MenuItem x:Name="ShowScoreMenuItem" Header="Show _Score" IsChecked="True" ToggleType="CheckBox" />
+                <MenuItem x:Name="ShowTabMenuItem" Header="Show _Tab" IsChecked="True" ToggleType="CheckBox" />
+                <Separator />
+                <MenuItem x:Name="ZoomMenuItem" Header="_Zoom..." />
+                <MenuItem x:Name="ZoomInMenuItem" Header="Zoom _In" InputGesture="Ctrl+OemPlus" />
+                <MenuItem x:Name="ZoomOutMenuItem" Header="Zoom _Out" InputGesture="Ctrl+OemMinus" />
+                <MenuItem x:Name="ZoomResetMenuItem" Header="Zoom _Reset" InputGesture="Ctrl+D0" />
+                <MenuItem x:Name="LayoutMenuItem" Header="_Layout..." />
+            </MenuItem>
+            <MenuItem Header="_Composition">
+                <MenuItem x:Name="TimeSigMenuItem" Header="_Time Signature..." />
+                <MenuItem x:Name="TempoMenuItem" Header="T_empo..." />
+                <MenuItem x:Name="KeySigMenuItem" Header="_Key Signature..." />
+                <MenuItem x:Name="ClefMenuItem" Header="_Clef..." />
+                <MenuItem x:Name="TripletFeelMenuItem" Header="Triplet _Feel..." />
+                <MenuItem x:Name="RepeatMenuItem" Header="_Repeat..." />
+                <MenuItem x:Name="MarkerMenuItem" Header="_Marker..." />
+                <Separator />
+                <MenuItem x:Name="SongPropertiesMenuItem" Header="Song _Properties..." />
+            </MenuItem>
+            <MenuItem Header="_Track">
+                <MenuItem x:Name="FirstTrackMenuItem" Header="_First Track" InputGesture="Ctrl+Home" />
+                <MenuItem x:Name="PreviousTrackMenuItem" Header="_Previous Track" InputGesture="Ctrl+PageUp" />
+                <MenuItem x:Name="NextTrackMenuItem" Header="_Next Track" InputGesture="Ctrl+PageDown" />
+                <MenuItem x:Name="LastTrackMenuItem" Header="_Last Track" InputGesture="Ctrl+End" />
+                <Separator />
+                <MenuItem x:Name="AddTrackMenuItem" Header="_Add Track" InputGesture="Ctrl+Shift+T" />
+                <MenuItem x:Name="AddDrumTrackMenuItem" Header="Add _Drum Track" InputGesture="Ctrl+Shift+D" />
+                <MenuItem x:Name="RemoveTrackMenuItem" Header="_Remove Track" InputGesture="Ctrl+Shift+Delete" />
+                <MenuItem x:Name="MoveTrackUpMenuItem" Header="Move _Up" InputGesture="Ctrl+Shift+Up" />
+                <MenuItem x:Name="MoveTrackDownMenuItem" Header="Move Do_wn" InputGesture="Ctrl+Shift+Down" />
+                <Separator />
+                <MenuItem x:Name="CloneTrackMenuItem" Header="_Clone Track" InputGesture="Ctrl+Shift+C" />
+                <MenuItem x:Name="TrackSoloMenuItem" Header="_Solo" ToggleType="CheckBox" InputGesture="Ctrl+Shift+S" />
+                <MenuItem x:Name="TrackMuteMenuItem" Header="_Mute" ToggleType="CheckBox" InputGesture="Ctrl+Shift+M" />
+                <MenuItem x:Name="TrackLyricsMenuItem" Header="L_yrics..." InputGesture="Ctrl+Shift+L" />
+                <MenuItem x:Name="TrackPropertiesMenuItem" Header="Pr_operties..." InputGesture="Ctrl+Shift+P" />
+                <MenuItem x:Name="TrackControlsMenuItem" Header="Mi_xer..." InputGesture="Ctrl+Shift+X" />
+            </MenuItem>
+            <MenuItem Header="_Measure">
+                <MenuItem x:Name="FirstMeasureMenuItem" Header="_First Measure" />
+                <MenuItem x:Name="PreviousMeasureMenuItem" Header="_Previous Measure" />
+                <MenuItem x:Name="NextMeasureMenuItem" Header="_Next Measure" />
+                <MenuItem x:Name="LastMeasureMenuItem" Header="_Last Measure" />
+                <Separator />
+                <MenuItem x:Name="AddMeasureMenuItem" Header="_Add Measure" />
+                <MenuItem x:Name="RemoveMeasureMenuItem" Header="_Remove Measure" />
+                <MenuItem x:Name="RemoveMeasuresMenuItem" Header="Remove Measures..." />
+                <MenuItem x:Name="LineBreakMenuItem" Header="Line _Break" ToggleType="CheckBox" />
+                <MenuItem x:Name="CleanMeasureMenuItem" Header="_Clean Measure" />
+                <MenuItem x:Name="CleanMeasuresMenuItem" Header="Clean Measures..." />
+                <MenuItem x:Name="RemoveUnusedVoiceMenuItem" Header="Remove _Unused Voice" />
+                <Separator />
+                <MenuItem x:Name="CopyMeasureMenuItem" Header="Cop_y Measure" />
+                <MenuItem x:Name="PasteMeasureMenuItem" Header="Paste _Measure" />
+                <Separator />
+                <MenuItem x:Name="GoToMeasureMenuItem" Header="_Go To Measure..." />
+            </MenuItem>
+            <MenuItem Header="_Beat">
+                <MenuItem Header="_Duration">
+                    <MenuItem x:Name="DurWholeMenuItem" Header="Whole" ToggleType="Radio" />
+                    <MenuItem x:Name="DurHalfMenuItem" Header="Half" ToggleType="Radio" />
+                    <MenuItem x:Name="DurQuarterMenuItem" Header="Quarter" ToggleType="Radio" />
+                    <MenuItem x:Name="DurEighthMenuItem" Header="8th" ToggleType="Radio" />
+                    <MenuItem x:Name="DurSixteenthMenuItem" Header="16th" ToggleType="Radio" />
+                    <MenuItem x:Name="Dur32MenuItem" Header="32nd" ToggleType="Radio" />
+                    <MenuItem x:Name="Dur64MenuItem" Header="64th" ToggleType="Radio" />
+                    <Separator />
+                    <MenuItem x:Name="DurDottedMenuItem" Header="_Dotted" ToggleType="CheckBox" />
+                    <MenuItem x:Name="DurDoubleDottedMenuItem" Header="Dou_ble-dotted" ToggleType="CheckBox" />
+                    <Separator />
+                    <MenuItem Header="Division Type (_Tuplet)">
+                        <MenuItem x:Name="DivNormalMenuItem" Header="No Division" ToggleType="Radio" />
+                        <MenuItem x:Name="DivTripletMenuItem" Header="3 - Triplet" ToggleType="Radio" />
+                        <MenuItem x:Name="DivQuintupletMenuItem" Header="5 - Quintuplet" ToggleType="Radio" />
+                        <MenuItem x:Name="DivSextupletMenuItem" Header="6 - Sextuplet" ToggleType="Radio" />
+                        <MenuItem x:Name="DivSeptupletMenuItem" Header="7 - Septuplet" ToggleType="Radio" />
+                        <MenuItem x:Name="DivNonupletMenuItem" Header="9 - Nonuplet" ToggleType="Radio" />
+                        <MenuItem x:Name="DivDecupletMenuItem" Header="10 - Decuplet" ToggleType="Radio" />
+                        <MenuItem x:Name="DivUndecupletMenuItem" Header="11 - Undecuplet" ToggleType="Radio" />
+                        <MenuItem x:Name="DivDodecupletMenuItem" Header="12 - Dodecuplet" ToggleType="Radio" />
+                        <MenuItem x:Name="DivTridecupletMenuItem" Header="13 - Tridecuplet" ToggleType="Radio" />
+                    </MenuItem>
+                </MenuItem>
+                <MenuItem Header="D_ynamic">
+                    <MenuItem x:Name="DynPppMenuItem" Header="ppp" ToggleType="Radio" />
+                    <MenuItem x:Name="DynPpMenuItem" Header="pp" ToggleType="Radio" />
+                    <MenuItem x:Name="DynPMenuItem" Header="p" ToggleType="Radio" />
+                    <MenuItem x:Name="DynMpMenuItem" Header="mp" ToggleType="Radio" />
+                    <MenuItem x:Name="DynMfMenuItem" Header="mf" ToggleType="Radio" />
+                    <MenuItem x:Name="DynFMenuItem" Header="f" ToggleType="Radio" />
+                    <MenuItem x:Name="DynFfMenuItem" Header="ff" ToggleType="Radio" />
+                    <MenuItem x:Name="DynFffMenuItem" Header="fff" ToggleType="Radio" />
+                </MenuItem>
+                <MenuItem Header="_Effects">
+                    <MenuItem x:Name="TremoloBarMenuItem" Header="_Tremolo Bar..." />
+                    <MenuItem x:Name="BendMenuItem" Header="_Bend..." />
+                    <MenuItem x:Name="HarmonicMenuItem" Header="_Harmonic..." />
+                    <MenuItem x:Name="GraceMenuItem" Header="_Grace Note..." />
+                    <MenuItem x:Name="TrillMenuItem" Header="Tri_ll..." />
+                    <MenuItem x:Name="TremoloPickingMenuItem" Header="Tremolo _Picking..." />
+                </MenuItem>
+                <MenuItem x:Name="TieMenuItem" Header="_Tie" ToggleType="CheckBox" />
+                <MenuItem x:Name="TripletMenuItem" Header="Trip_let" ToggleType="CheckBox" />
+                <MenuItem x:Name="ChordMenuItem" Header="_Chord..." />
+                <Separator />
+                <MenuItem x:Name="CleanBeatMenuItem" Header="Cle_an Beat" InputGesture="Ctrl+Delete" />
+                <MenuItem x:Name="InsertRestMenuItem" Header="Insert _Rest" InputGesture="Insert" />
+                <MenuItem x:Name="DeleteNoteMenuItem" Header="Delete _Note or Rest" InputGesture="Delete" />
+                <Separator />
+                <MenuItem x:Name="InsertBeatMenuItem" Header="_Insert Beat" />
+                <MenuItem x:Name="DeleteBeatMenuItem" Header="Delete _Beat" />
+                <Separator />
+                <MenuItem Header="_Voice">
+                    <MenuItem x:Name="VoiceAutoMenuItem" Header="Voice _Auto" />
+                    <MenuItem x:Name="VoiceUpMenuItem" Header="Voice _Up" InputGesture="Ctrl+Up" />
+                    <MenuItem x:Name="VoiceDownMenuItem" Header="Voice _Down" InputGesture="Ctrl+Down" />
+                </MenuItem>
+                <MenuItem x:Name="StrokeUpMenuItem" Header="Stroke _Up" />
+                <MenuItem x:Name="StrokeDownMenuItem" Header="Stro_ke Down" />
+                <MenuItem x:Name="PickStrokeUpMenuItem" Header="Pick Stroke U_p" />
+                <MenuItem x:Name="PickStrokeDownMenuItem" Header="Pick Stroke Do_wn" />
+                <Separator />
+                <MenuItem x:Name="EnharmonicMenuItem" Header="Enharmonic E_quivalent" InputGesture="e" />
+                <MenuItem x:Name="SemitoneUpMenuItem" Header="_Semitone Up" />
+                <MenuItem x:Name="SemitoneDownMenuItem" Header="Se_mitone Down" />
+                <MenuItem x:Name="ShiftUpMenuItem" Header="S_hift Up" />
+                <MenuItem x:Name="ShiftDownMenuItem" Header="Shi_ft Down" />
+                <MenuItem x:Name="MoveBeatsLeftMenuItem" Header="M_ove Beats Left" />
+                <MenuItem x:Name="MoveBeatsRightMenuItem" Header="Move Beats Ri_ght" />
+                <MenuItem x:Name="InsertTextMenuItem" Header="Insert Te_xt..." InputGesture="t" />
+            </MenuItem>
+            <MenuItem Header="M_arker">
+                <MenuItem x:Name="AddMarkerMenuItem" Header="_Add Marker..." />
+                <MenuItem x:Name="MarkerListMenuItem" Header="_List..." />
+                <MenuItem x:Name="RemoveMarkerMenuItem" Header="_Remove Marker" />
+                <MenuItem x:Name="GoToMarkerMenuItem" Header="_Go To Marker..." />
+                <Separator />
+                <MenuItem x:Name="FirstMarkerMenuItem" Header="_First Marker" />
+                <MenuItem x:Name="PreviousMarkerMenuItem" Header="_Previous Marker" />
+                <MenuItem x:Name="NextMarkerMenuItem" Header="_Next Marker" />
+                <MenuItem x:Name="LastMarkerMenuItem" Header="Last _Marker" />
+            </MenuItem>
+            <MenuItem Header="_Player">
+                <MenuItem x:Name="PlayMenuItem" Header="_Play" InputGesture="Space" />
+                <MenuItem x:Name="StopMenuItem" Header="_Stop" />
+                <Separator />
+                <MenuItem x:Name="LoopMenuItem" Header="_Loop Current Measure" ToggleType="CheckBox" />
+                <MenuItem x:Name="LoopRangeMenuItem" Header="Loop _Range..." />
+                <MenuItem x:Name="SetLoopStartMenuItem" Header="Set Lo_op Start" />
+                <MenuItem x:Name="SetLoopEndMenuItem" Header="Set Loop _End" />
+                <MenuItem x:Name="MetronomeMenuItem" Header="_Metronome" ToggleType="CheckBox" />
+                <MenuItem x:Name="CountDownMenuItem" Header="_Count Down" ToggleType="CheckBox" />
+                <MenuItem x:Name="HighlightPlayedBeatMenuItem" Header="_Highlight Played Beat" ToggleType="CheckBox" />
+                <MenuItem x:Name="PlayerTempoMenuItem" Header="_Tempo..." />
+            </MenuItem>
+            <MenuItem Header="T_ools">
+                <MenuItem x:Name="MixerMenuItem" Header="_Mixer" />
+                <MenuItem x:Name="ScaleMenuItem" Header="_Scale..." />
+                <MenuItem x:Name="TransposeMenuItem" Header="_Transpose..." />
+                <MenuItem x:Name="CheckSongMenuItem" Header="_Check Song..." />
+                <MenuItem x:Name="MidiOutputMenuItem" Header="MIDI _Output..." />
+                <MenuItem x:Name="SettingsMenuItem" Header="S_ettings..." />
+            </MenuItem>
+            <MenuItem Header="_Help">
+                <MenuItem x:Name="DocumentationMenuItem" Header="_Documentation" InputGesture="F1" />
+                <MenuItem x:Name="AboutMenuItem" Header="_About" />
+            </MenuItem>
+        </Menu>
+
+ <!-- Toolbar: standard actions (the reference main toolbar sections). -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,4" Spacing="6">
+            <Button x:Name="NewToolbarButton" Content="New" ToolTip.Tip="New song (Ctrl+N)" />
+            <Button x:Name="OpenToolbarButton" Content="Open" ToolTip.Tip="Open a tab file (Ctrl+O)" />
+            <Button x:Name="SaveToolbarButton" Content="Save" ToolTip.Tip="Save (Ctrl+S)" />
+            <Border Width="6" />
+            <Button x:Name="PlayButton" Content="▶ Play" />
+            <Button x:Name="StopButton" Content="■ Stop" IsEnabled="False" />
+            <Border Width="6" />
+            <TextBlock x:Name="TrackLabel" Text="Track:" VerticalAlignment="Center" IsVisible="False" />
+            <ComboBox x:Name="TrackComboBox" MinWidth="160" MaxWidth="260" IsVisible="False" />
+            <Border Width="6" />
+            <ToggleButton x:Name="ShowScoreToggle" Content="Score" IsChecked="True" ToolTip.Tip="Show the standard notation staff" />
+            <ToggleButton x:Name="ShowTabToggle" Content="Tab" IsChecked="True" ToolTip.Tip="Show the tablature staff" />
+            <Border Width="6" />
+            <TextBlock x:Name="TempoToolbarText" Text="120 BPM" VerticalAlignment="Center" />
+        </StackPanel>
+
+ <!-- Status bar: info — track, measure, beat/position,
+             tempo, time signature, key signature, active scale
+             highlight, MIDI output, selection. -->
+        <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+            <Grid Margin="8,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" MinWidth="160" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusTrack" Text="Track" Margin="0,0,16,0" MaxWidth="300" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusMeasure" Grid.Column="1" Text="Measure" Margin="0,0,16,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusBeat" Grid.Column="2" Text="Beat" Margin="0,0,16,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusTempo" Grid.Column="3" Text="Tempo" Margin="0,0,16,0" VerticalAlignment="Center" />
+                <Button x:Name="StatusTimeSig" Grid.Column="4" Content="4/4" Margin="0,0,16,0" Padding="2,0" MinHeight="0" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" ToolTip.Tip="Change time signature" />
+                <TextBlock x:Name="StatusKeySig" Grid.Column="5" Text="Key" Margin="0,0,16,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusScale" Grid.Column="6" Text="" Margin="0,0,16,0" IsVisible="False" ToolTip.Tip="Active scale highlight (Tools > Scale)" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusMidi" Grid.Column="7" Text="MIDI: —" Margin="0,0,16,0" ToolTip.Tip="MIDI output used by playback" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusSelection" Grid.Column="8" Text="Nothing selected" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- Left tool palettes: narrow, sized to the compact icon grids
+             (3 buttons per row: 3 x 40px cells + palette margins +
+             scrollbar slack). -->
+        <ScrollViewer DockPanel.Dock="Left" Width="140" VerticalScrollBarVisibility="Auto">
+            <views:ToolPalettes x:Name="Palettes" />
+        </ScrollViewer>
+
+        <!-- The music canvas: white background, black engraving.
+             LayoutTransformControl scales the whole staff for View > Zoom
+             (layout-aware, so scrollbars and click hit-testing follow).
+             The Grid layers the transient-message toast over the canvas. -->
+        <Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <LayoutTransformControl x:Name="StaffZoom">
+                    <views:TabStaffView x:Name="TabStaff" />
+                </LayoutTransformControl>
+            </ScrollViewer>
+            <Border x:Name="TransientToast" IsVisible="False" IsHitTestVisible="False"
+                    HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
+                    Padding="14,7" CornerRadius="4"
+                    Background="{DynamicResource SystemControlBackgroundBaseMediumHighBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}" BorderThickness="1">
+                <TextBlock x:Name="TransientToastText" />
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

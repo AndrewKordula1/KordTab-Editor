@@ -1,0 +1,16 @@
+The Windows build of KordTab bundles the following third-party
+runtime binaries in this folder:
+
+fluidsynth.dll — FluidSynth 2.6.3, from the official FluidSynth
+release (where the library file is named libfluidsynth-3.dll; it is
+stored here as fluidsynth.dll, the name the built-in synth's loader
+probes for).
+FluidSynth is Copyright (C) the FluidSynth contributors, licensed
+under the GNU Lesser General Public License v2.1 or later
+(LGPL-2.1+).
+
+sndfile.dll — libsndfile, a dependency of the FluidSynth library.
+libsndfile is Copyright (C) Erik de Castro Lopo, licensed under
+the GNU Lesser General Public License v2.1 or later (LGPL-2.1+).
+
+The full LGPL-2.1 text is in the LICENSE file at the project root.

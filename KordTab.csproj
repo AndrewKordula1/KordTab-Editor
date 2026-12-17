@@ -1,0 +1,98 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net10.0;net10.0-windows10.0.26100.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <AssemblyName>KordTab</AssemblyName>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <RootNamespace>KordTab</RootNamespace>
+    <Version>0.10.0</Version>
+    <AssemblyVersion>0.10.0.0</AssemblyVersion>
+    <FileVersion>0.10.0.0</FileVersion>
+    <PackageLicenseExpression>LGPL-2.1</PackageLicenseExpression>
+    <!-- Lets the Windows target be restored (and built) from Linux/macOS
+         by fetching the Windows targeting packs from NuGet instead of
+         requiring a Windows machine. Only affects the windows TFM. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Windows SDK version for the net10.0-windows target (matches the
+         version Microsoft's MIDI samples use). Only affects the windows TFM. -->
+    <WindowsSDKPackageVersion>10.0.26100.57</WindowsSDKPackageVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
+  </ItemGroup>
+
+  <!-- F12 developer tools, Debug builds only: Program.cs calls
+       WithDeveloperTools() under #if DEBUG, and the extension lives in
+       this package (the Avalonia 12 successor to Avalonia.Diagnostics,
+       which was never published past 11.x). Conditioned on the
+       configuration so Release restore/publish never carries the
+       diagnostics dependency. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
+  </ItemGroup>
+
+ <!-- Palette icons: Symbolic skin PNGs from TuxGuitar (LGPL-2.1),
+       embedded so the published app carries them. -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\Icons\*.png" />
+    <AvaloniaResource Include="Assets\AppIcon.png" />
+  </ItemGroup>
+
+  <!-- The user guide, embedded so Help > Documentation can always show
+       it in-app even when README.md is not next to the executable (a
+       published single-folder layout may not carry it). -->
+  <ItemGroup>
+    <EmbeddedResource Include="README.md" />
+  </ItemGroup>
+
+  <!-- The demo song the editor opens with: "Greensleeves" (traditional,
+       public domain) in an original fingerstyle arrangement, as an
+       ordinary native .tg file. Embedded so the demo works offline with
+       no files beside the executable, and loaded through the app's own
+       .tg reader (TabStaffView.CreateDemoSong). The logical name is set
+       explicitly so the resource name the code asks for cannot drift
+       with folder or namespace changes. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Greensleeves.tg" LogicalName="KordTab.Assets.Greensleeves.tg" />
+  </ItemGroup>
+
+  <!-- Windows MIDI Services (Windows.Devices.Midi2 + CsWinRT). Only for
+       the Windows target AND only when the Midi2 package is available
+       (property set by build.bat after downloading it). The property
+       condition keeps Linux restore clean: the Midi2 package is not on
+       nuget.org (it comes from the microsoft/MIDI GitHub releases) and
+       is not needed on Linux, and restore evaluates every TFM. CsWinRT
+       needs the Windows SDK metadata that only a Windows TFM provides —
+       this is why the project multi-targets. build.bat downloads the
+       Midi2 .nupkg into packages/ (see nuget.config) and publishes the
+       windows TFM; build.sh publishes the portable net10.0 TFM. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.26100.0' AND '$(KordTabEnableMidi2)' == 'true'">
+    <PackageReference Include="Windows.Devices.Midi2" Version="0.99.107-preview.15" />
+    <!-- C#/WinRT projection for the Midi2 .winmd. Required on .NET 5+:
+         referencing a .winmd directly fails with NETSDK1130. Version 2.2.0
+         is the version pinned by Microsoft's own C# samples for this
+         Midi2 package. From nuget.org (unlike the Midi2 package itself),
+         so restore fetches it automatically. -->
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />
+  </ItemGroup>
+
+  <!-- Define KORDTAB_MIDI2 only for the Windows target with the Midi2
+       package enabled. NOTE: the built-in WINDOWS constant is NOT a
+       substitute here — it is defined for the windows TFM even when the
+       Midi2 package is absent, and the real transport would then fail to
+       compile (no Midi2 types). The explicit constant is the gate. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.26100.0' AND '$(KordTabEnableMidi2)' == 'true'">
+    <DefineConstants>$(DefineConstants);KORDTAB_MIDI2</DefineConstants>
+    <!-- Tell CsWinRT to generate the projection for the Midi2 namespace.
+         (The Midi2 package's own props already set CsWinRTEnabled and
+         CsWinRTIncludes; these match the official C# samples.) -->
+    <CSWinRTInputs>Windows.Devices.Midi2</CSWinRTInputs>
+    <CsWinRTIncludes>Windows.Devices.Midi2</CsWinRTIncludes>
+  </PropertyGroup>
+</Project>

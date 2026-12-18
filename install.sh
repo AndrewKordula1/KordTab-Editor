@@ -64,7 +64,11 @@ exec "$APP_DIR/KordTab" "\$@"
 EOF
 chmod 755 "$BIN_DIR/kordtab"
 
-install -m 644 Assets/AppIcon.png "$ICON_THEME_DIR/512x512/apps/kordtab.png"
+for sz in 16 24 32 48 64 128 256 512; do
+    mkdir -p "$ICON_THEME_DIR/${sz}x${sz}/apps"
+    install -m 644 "Assets/hicolor/${sz}x${sz}/apps/kordtab.png" \
+        "$ICON_THEME_DIR/${sz}x${sz}/apps/kordtab.png"
+done
 
 # %f is the double-clicked file: KordTab opens a file named on the
 # command line instead of the demo song or the last file.
@@ -125,7 +129,7 @@ fi
 echo "Installed:"
 echo "  app:      $APP_DIR"
 echo "  launcher: $BIN_DIR/kordtab"
-echo "  icon:     $ICON_THEME_DIR/512x512/apps/kordtab.png"
+echo "  icons:    $ICON_THEME_DIR/*/apps/kordtab.png"
 echo "  menu:     $APPS_DIR/kordtab.desktop"
 echo "  .tg type: $MIME_DIR/packages/kordtab.xml"
 echo "Run 'kordtab' from a terminal ($BIN_DIR must be on your PATH),"

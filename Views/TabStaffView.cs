@@ -58,14 +58,28 @@ public class TabStaffView : Control
     // the fret-number box on the top string extends ~9px above its string
     // line, so this also keeps the fret boxes clear of the note heads.
     private const double NoteClearanceBelow = 12;
-    // Vertical breathing room around each system. SystemGap is the
-    // floor for the space before a system; the above-staff lanes are
-    // placed inside it, so it must exceed the tallest lane stack or the
-    // lanes touch the previous system's tab staff.
+    // Vertical breathing room around each system. TopMargin/SystemGap
+    // are floors for the space before a system, but the clearance is
+    // ADDITIVE once the above-staff stack (rising ink + text/ending/
+    // chord/division lanes) outgrows the floor: taking the plain max
+    // let the stack's exact height win, so chord charts landed flush
+    // against the previous system's tab staff (measured 1px, with
+    // bottom-string fret numbers running into the charts).
+    // InterSystemClearance leaves roughly 14-18px of visible white
+    // after those fret numbers; TopClearance keeps the first system's
+    // charts off the canvas edge.
     private const double TopMargin = 40;
     private const double LeftMargin = 20;
     private const double RightMargin = 10;
     private const double SystemGap = 54;
+    private const double InterSystemClearance = 24;
+    private const double TopClearance = 12;
+    // Section-marker lane ("Verse", "Chorus"). Whenever the tab is
+    // shown the marker sits in this lane directly above the tab
+    // staff's fret boxes, left-aligned at its measure's barline, and
+    // the effect lanes shift up above it; only score-only view keeps
+    // it in the above-staff stack, there being no tab to sit over.
+    private const double MarkerLaneHeight = 15;
     private const double MeasurePadding = 15;
     // Band reserved above the score staff for alternate-ending brackets
  // when a system has an ending.
@@ -199,7 +213,7 @@ public class TabStaffView : Control
     // ---- View > Layout options (Tools > Layout dialog) ----------------------
     // MaxMeasuresPerSystem caps how many measures share one system (row);
     // null is the default automatic wrap by window width. ShowMarkers
-    // hides the marker titles above the staff. Both are pure view state:
+    // hides the section-marker titles. Both are pure view state:
     // they change only the rendering, never the song.
     private int? _maxMeasuresPerSystem;
     private bool _showMarkers = true;
@@ -398,11 +412,12 @@ public class TabStaffView : Control
         }
     }
 
-    /// <summary>Whether marker titles are drawn above the staff.</summary>
+    /// <summary>Whether section-marker titles are drawn (just above the tab staff, or above the notation in score-only view).</summary>
     public bool ShowMarkers
     {
         get => _showMarkers;
-        set { if (_showMarkers != value) { _showMarkers = value; InvalidateVisual(); } }
+        // The marker lane takes real layout room, so re-measure too.
+        set { if (_showMarkers != value) { _showMarkers = value; InvalidateMeasure(); InvalidateVisual(); } }
     }
 
     /// <summary>Pitch classes tinted on the tab (Tools > Scale
@@ -1031,7 +1046,8 @@ public class TabStaffView : Control
         // Height of the lyric band under the tab staff (0 or 10).
         public double LyricBand;
         // Space reserved above the score staff top for this system
-        // (marker/text/ending/chord/division lanes, tempo marks, and
+        // (text/ending/chord/division lanes, the marker lane in
+        // score-only view, tempo marks, and
         // notation ink that rises above the staff).
         public double AboveScore;
         public double MarkerLaneTop;
@@ -1247,6 +1263,13 @@ public class TabStaffView : Control
         => layout.Groups.Values.Any(g => g.VoiceIndex == voiceIndex
             && g.Beats.Any(b => IsTuplet(b.Voices[voiceIndex].Duration)));
 
+    // Whether a system needs the section-marker lane at all. An
+    // empty-titled marker draws nothing, so it reserves nothing.
+    // Shared by the gap computation, the layout pass and Render so
+    // the three always agree on the lane.
+    private bool SystemHasMarker(IEnumerable<Measure> measures)
+        => _showMarkers && measures.Any(m => !string.IsNullOrEmpty(m.Marker?.Title));
+
     private double SystemScoreTabGap(List<MeasureLayout> system)
     {
         if (!_showScore || !_showTab) return ScoreTabGap;
@@ -1263,12 +1286,17 @@ public class TabStaffView : Control
         var needed = belowInk + NoteClearanceBelow - ScoreStaffHeight;
         var (used, hasBend, hasPickStroke) = SystemEffectUsage(system.Select(l => l.Measure));
         var zoneHeight = EffectZoneHeight(used, hasBend, hasPickStroke);
-        if (zoneHeight > 0)
+        // The section marker lives in this gap too, in its own lane
+        // directly above the fret boxes with the effect lanes above
+        // it, so a marked system reserves that lane as well.
+        double markerHeight = SystemHasMarker(system.Select(l => l.Measure)) ? MarkerLaneHeight : 0;
+        if (zoneHeight > 0 || markerHeight > 0)
         {
             // The lane stack sits above the fret boxes, and its top must
             // clear the lowest notation ink by the same margin.
             needed = Math.Max(needed,
-                belowInk + NoteClearanceBelow + FretBoxOverhang + zoneHeight - ScoreStaffHeight);
+                belowInk + NoteClearanceBelow + FretBoxOverhang + markerHeight + zoneHeight
+                    - ScoreStaffHeight);
         }
         return Math.Max(ScoreTabGap, needed);
     }
@@ -1955,22 +1983,28 @@ public class TabStaffView : Control
             foreach (var l in layouts) l.ScoreTabGap = gap;
 
  // Above-staff lanes:
-            // marker, beat text, repeat ending, chord, division type 1 —
-            // plus room for tempo/triplet-feel marks and for notation
-            // ink rising above the staff.
-            bool anyMarker = _showMarkers && system.Any(i => track.Measures[i].Header?.Marker != null);
+            // beat text, repeat ending, chord, division type 1 — plus
+            // room for tempo/triplet-feel marks and for notation ink
+            // rising above the staff. The section marker is NOT up
+            // here when the tab is shown: it sits just above the tab
+            // staff instead (in the score-to-tab gap, which
+            // SystemScoreTabGap grows for it, or in the tab-only block
+            // below). Only score-only keeps it in this stack.
+            bool anyMarker = SystemHasMarker(layouts.Select(l => l.Measure));
+            bool markerAboveScore = anyMarker && !_showTab;
             bool anyText = system.Any(i => track.Measures[i].Beats.Any(b => !string.IsNullOrEmpty(b.Text?.Value)));
             bool anyEnding = system.Any(i => (track.Measures[i].Header?.RepeatAlternative ?? 0) > 0);
             bool anyChord = _showScore && system.Any(i => track.Measures[i].Beats.Any(b => b.Chord != null));
             bool anyDiv1 = _showScore && layouts.Any(l => l.Groups.Values.Any(g =>
                 g.VoiceIndex == 0 && g.Beats.Any(b => IsTuplet(b.Voices[0].Duration))));
             bool anyTempo = layouts.Any(l => l.TempoPainted || l.TripletPainted);
-            double laneSum = (anyMarker ? 15 : 0) + (anyText ? 15 : 0)
+            double laneSum = (markerAboveScore ? MarkerLaneHeight : 0) + (anyText ? 15 : 0)
                 + (anyEnding ? RepeatEndingHeight : 0) + (anyChord ? 57 : 0) + (anyDiv1 ? 10 : 0);
  // Effect lanes in the single-staff modes (the painters paint them in
             // every mode): tab-only puts the whole zone (offline +
-            // pick-stroke + bend, plus the fret-box overhang) directly
-            // above the tab staff, below the marker/text/ending lanes;
+            // pick-stroke + bend, the marker lane under it, plus the
+            // fret-box overhang) directly above the tab staff, below
+            // the text/ending lanes;
             // score-only puts the offline + pick-stroke lanes (no bend —
  // bends are tab marks) above the score staff, between
             // the chord lane and the division-type lane. In both modes
@@ -1978,8 +2012,10 @@ public class TabStaffView : Control
             // toward aboveNeed and shifts the lanes above it up.
             var (sysUsed, sysHasBend, sysHasPick) = SystemEffectUsage(layouts.Select(l => l.Measure));
             double tabOnlyBlock = 0, scoreOnlyBlock = 0;
-            if (_showTab && !_showScore && (sysUsed.Count > 0 || sysHasBend || sysHasPick))
-                tabOnlyBlock = FretBoxOverhang + EffectZoneHeight(sysUsed, sysHasBend, sysHasPick);
+            if (_showTab && !_showScore
+                && (sysUsed.Count > 0 || sysHasBend || sysHasPick || anyMarker))
+                tabOnlyBlock = FretBoxOverhang + (anyMarker ? MarkerLaneHeight : 0)
+                    + EffectZoneHeight(sysUsed, sysHasBend, sysHasPick);
             else if (_showScore && !_showTab && (sysUsed.Count > 0 || sysHasPick))
                 scoreOnlyBlock = EffectZoneHeight(sysUsed, false, sysHasPick);
             // Notation ink rising above the staff (up-stem beams, hat
@@ -1998,8 +2034,16 @@ public class TabStaffView : Control
             const double laneBuffer = 4;
             double aboveNeed = inkAbove + (laneStack > 0 ? laneBuffer + laneStack : 0);
             aboveNeed = Math.Max(aboveNeed, anyTempo ? 34 : 0);
-            double gapBefore = si == 0 ? TopMargin : SystemGap;
-            y += Math.Max(gapBefore, aboveNeed);
+            // Additive clearance, not a plain max: aboveNeed is the
+            // EXACT height of the ink-plus-lane stack, and the previous
+            // system ends at its bottom tab line (bottom-string fret
+            // numbers hang below that), so letting aboveNeed alone win
+            // put chord charts flush against the staff above. Systems
+            // whose stack fits inside the floor keep their old spacing
+            // bit for bit, since the floor still wins there.
+            y += si == 0
+                ? Math.Max(TopMargin, aboveNeed + TopClearance)
+                : Math.Max(SystemGap, aboveNeed + InterSystemClearance);
             // Score-only mode: the previous system's below-staff ink
             // (down-stem beams, low ledger notes, the tuplet lane under
             // them) has no score-to-tab gap and no tab staff to hang
@@ -2016,7 +2060,14 @@ public class TabStaffView : Control
             double chordTop = div1Top - scoreOnlyBlock - (anyChord ? 57 : 0);
             double endingTop = chordTop - (anyEnding ? RepeatEndingHeight : 0);
             double textTop = endingTop - (anyText ? 15 : 0);
-            double markerTop = textTop - (anyMarker ? 15 : 0);
+            // Marker lane: directly above the tab staff's fret boxes
+            // whenever the tab is shown (the gap/block above reserved
+            // it, and Render anchors the effect zone above it);
+            // score-only keeps the old spot atop the above-staff stack.
+            double tabTopHere = _showScore ? y + ScoreStaffHeight + gap : y;
+            double markerTop = _showTab
+                ? tabTopHere - FretBoxOverhang - MarkerLaneHeight
+                : textTop - (markerAboveScore ? MarkerLaneHeight : 0);
             double lyricBand = hasLyrics ? 10 : 0;
             double systemBelowOverflow = 0;
             foreach (var l in layouts)
@@ -2417,8 +2468,11 @@ public class TabStaffView : Control
             if (_showTab)
             {
                 if (used.Count == 0 && !hasBend && !hasPickStroke) continue;
+                // The marker lane, when present, is the one directly
+                // over the fret boxes; the effect zone sits above it.
                 _effectLanes[group.Key] = BuildEffectLaneLayout(used, hasBend, hasPickStroke,
-                    TabTopFor(group.First()) - FretBoxOverhang);
+                    TabTopFor(group.First()) - FretBoxOverhang
+                        - (SystemHasMarker(measures) ? MarkerLaneHeight : 0));
             }
             else if (_showScore)
             {
@@ -2493,9 +2547,10 @@ public class TabStaffView : Control
                 CultureInfo.CurrentCulture, FlowDirection.LeftToRight, smallTypeface, 11, faintBrush);
             context.DrawText(numberText, new Point(measure.X + 0.5, scoreTop - 13));
 
-            // Marker title in its own lane above the staff, in the
- // marker's stored colour (the measure painter.paintMarker;
-            // View > Layout can hide markers).
+            // Marker title in its own lane — just above the tab staff
+            // when the tab is shown, left-aligned at the measure's
+            // barline so it reads as the start of the section, in the
+            // marker's stored colour (View > Layout can hide markers).
             if (_showMarkers && measure.Measure.Marker is { Title: var markerTitle } && markerTitle.Length > 0)
             {
                 var mc = measure.Measure.Marker!.Color;
@@ -2503,7 +2558,7 @@ public class TabStaffView : Control
                 var markerText = new FormattedText(markerTitle, CultureInfo.CurrentCulture,
                     FlowDirection.LeftToRight, boldTypeface, 11, markerBrush);
                 context.DrawText(markerText, new Point(
-                    measure.X + MeasurePadding + measure.HeaderWidth, measure.MarkerLaneTop));
+                    measure.X + 2, measure.MarkerLaneTop));
             }
 
             // Selected-beat highlight across both staves

@@ -4011,7 +4011,7 @@ public partial class MainWindow : Window
     {
         // The version comes from the assembly (KordTab.csproj), so the
         // dialog can never drift from the build it is running in.
-        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.10.0";
+        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.10.1";
 
         var panel = new StackPanel { Spacing = DialogLayout.GroupGap, Margin = DialogLayout.PanelMargin };
 

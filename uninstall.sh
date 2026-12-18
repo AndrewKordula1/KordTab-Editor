@@ -29,7 +29,9 @@ remove_one () {
 }
 
 remove_one "$BIN_DIR/kordtab"
-remove_one "$ICON_THEME_DIR/512x512/apps/kordtab.png"
+for sz in 16 24 32 48 64 128 256 512; do
+    remove_one "$ICON_THEME_DIR/${sz}x${sz}/apps/kordtab.png"
+done
 remove_one "$APPS_DIR/kordtab.desktop"
 remove_one "$MIME_DIR/packages/kordtab.xml"
 

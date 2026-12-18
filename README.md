@@ -4,7 +4,7 @@
 
 A multitrack guitar tab editor for Windows and Linux, built with Avalonia and C# — standard notation above the tab staff, MIDI 1.0 and MIDI 2.0 (UMP) playback, and a built-in synth.
 
-Version 0.10.0. Copyright (C) 2026 Andrew Kordula, licensed under the GNU Lesser General Public License version 2.1 (LGPL-2.1); see [License and credits](#license-and-credits) below.
+Version 0.10.1. Copyright (C) 2026 Andrew Kordula, licensed under the GNU Lesser General Public License version 2.1 (LGPL-2.1); see [License and credits](#license-and-credits) below.
 
 ![KordTab Editor](screenshots/kordtab.png)
 
